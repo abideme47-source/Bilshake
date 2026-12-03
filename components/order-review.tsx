@@ -20,8 +20,9 @@ export function OrderReview({ allItems }: { allItems: MenuItem[] }) {
   const reduced = useReducedMotion()
   const [tableNumber, setTableNumber] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const hasUnavailable = items.some((line) => { const it = allItems.find((e) => e.id === line.id); return it && !it.available })
   async function confirm() {
-    if (!items.length || submitting) return
+    if (!items.length || submitting || hasUnavailable) return
     setSubmitting(true)
     const orderItems = items.map((line) => ({ id: line.id, size: line.size, addOns: line.addOns, note: line.note, quantity: line.quantity }))
     const res = await fetch('/api/orders', {
@@ -51,16 +52,17 @@ export function OrderReview({ allItems }: { allItems: MenuItem[] }) {
       <div className="review-list"><AnimatePresence initial={false}>{items.map((line) => {
         const item = allItems.find((entry) => entry.id === line.id)
         const itemName = language === 'am' && item?.nameAm ? item.nameAm : item?.nameEn ?? line.id
-        return <motion.article key={line.key} className="review-item" layout initial={reduced ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={reduced ? undefined : { opacity: 0, height: 0, marginBottom: 0 }} transition={{ duration: .24 }}>
+        const unavailable = item && !item.available
+        return <motion.article key={line.key} className={`review-item${unavailable ? ' unavailable' : ''}`} layout initial={reduced ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={reduced ? undefined : { opacity: 0, height: 0, marginBottom: 0 }} transition={{ duration: .24 }}>
           <Image src={item?.imageUrl ?? ''} alt="" width={64} height={64} sizes="64px" loading="lazy" />
-          <div className="review-item-copy"><strong>{itemName}</strong><span>{[line.size, ...line.addOns].filter(Boolean).join(' · ')}</span>{line.note && <small className="order-note"><StickyNote size={13} aria-hidden="true" /><span>{text('Note')}: {line.note}</span></small>}
+          <div className="review-item-copy"><strong>{itemName}</strong>{unavailable && <em className="no-longer-badge">{text('No longer available')}</em>}<span>{[line.size, ...line.addOns].filter(Boolean).join(' · ')}</span>{line.note && <small className="order-note"><StickyNote size={13} aria-hidden="true" /><span>{text('Note')}: {line.note}</span></small>}
             <div className="review-controls"><div className="quantity-stepper"><button type="button" aria-label={text('Decrease quantity')} onClick={() => changeQuantity(line.key, line.quantity - 1)}><Minus size={15}/></button><span>{line.quantity}</span><button type="button" aria-label={text('Increase quantity')} onClick={() => changeQuantity(line.key, line.quantity + 1)}><Plus size={15}/></button></div><b>{money(line.linePrice)} {text('Birr')}</b></div>
           </div><button className="review-remove" type="button" aria-label={`${text('Remove')} ${item?.nameEn ?? line.id}`} onClick={() => removeItem(line.key)}><X size={17}/></button>
         </motion.article>
       })}</AnimatePresence></div>
       <label className="table-field">{text('Table number')}<input value={tableNumber} onChange={(event) => setTableNumber(event.target.value)} placeholder="e.g. 7" inputMode="numeric" /></label>
       <div className="order-total"><span>{text('Total')}</span><strong>{money(total)} {text('Birr')}</strong></div>
-      <div className="flow-bottom"><button className="confirm-order" type="button" onClick={confirm} disabled={submitting}>{text('Confirm order')}</button></div>
+      <div className="flow-bottom"><button className="confirm-order" type="button" onClick={confirm} disabled={submitting || hasUnavailable}>{text('Confirm order')}</button></div>
     </> : isLoaded ? <section className="order-empty"><p>{text('Your order is empty')}</p><div><Link href="/menu/food" onClick={flushCart} prefetch>{text('Food')}</Link><Link href="/menu/drink" onClick={flushCart} prefetch>{text('Drink')}</Link></div></section> : null}
   </main>
 }

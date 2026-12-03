@@ -42,13 +42,13 @@ export function ItemDetail({ item, allItems }: { item: MenuItem; allItems: MenuI
   const unavailableDrinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const unitPrice = (selectedSize?.price ?? item.price) + selectedAddOns.reduce((sum, option) => sum + option.price, 0)
   const total = unitPrice * quantity
-  const popularDrinks = allItems.filter((candidate) => candidate.type === 'drink' && candidate.badges?.includes('Popular'))
+  const popularDrinks = allItems.filter((candidate) => candidate.type === 'drink' && candidate.available && candidate.badges?.includes('Popular'))
   const suggestions = item.suggestedDrinkIds?.length
-    ? item.suggestedDrinkIds.map((id) => allItems.find((candidate) => candidate.id === id)).filter((drink): drink is MenuItem => Boolean(drink))
+    ? item.suggestedDrinkIds.map((id) => allItems.find((candidate) => candidate.id === id)).filter((drink): drink is MenuItem => Boolean(drink) && drink!.available)
     : popularDrinks
   const drinkPreviewItems = suggestions.length
     ? suggestions
-    : allItems.filter((candidate) => candidate.type === 'drink').slice(0, 3)
+    : allItems.filter((candidate) => candidate.type === 'drink' && candidate.available).slice(0, 3)
 
   useEffect(() => () => {
     if (drinkFeedbackRef.current) clearTimeout(drinkFeedbackRef.current)
