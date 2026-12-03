@@ -55,6 +55,7 @@ export function AdminWorkspace() {
   const [selectedCategory, setSelectedCategory] = useState("")
   const [menuType, setMenuType] = useState<"fasting" | "non-fasting">("non-fasting")
   const [menuFilter, setMenuFilter] = useState<"all" | "fasting" | "non-fasting">("all")
+  const [menuSection, setMenuSection] = useState<"food" | "drink">("food")
   const [categoryDialog, setCategoryDialog] = useState(false)
   const [categoryError, setCategoryError] = useState(false)
   const [banners, setBanners] = useState<Banner[]>(initialBanners)
@@ -205,6 +206,18 @@ export function AdminWorkspace() {
       setFormError("Save failed")
     }
   }
+  const toggleAvailable = async (item: AdminMenuItem) => {
+    const next = !item.available
+    setMenu(prev => prev.map(i => i.id === item.id ? { ...i, available: next } : i))
+    try {
+      const res = await fetch("/api/admin/menu/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...item, available: next }) })
+      if (!res.ok) throw new Error("fail")
+    } catch {
+      setMenu(prev => prev.map(i => i.id === item.id ? { ...i, available: item.available } : i))
+      setToast("Update failed")
+      setTimeout(() => setToast(""), 2500)
+    }
+  }
   const uploadImage = async (file: File) => {
     setUploading(true); setFormError("")
     try {
@@ -238,7 +251,17 @@ export function AdminWorkspace() {
         {toast && <div className="login-notice">{toast}</div>}
       </section>}
       {route === "sales" && <SalesDashboard lang={lang} t={t}/>}
-      {route === "menu" && <section className="route-transition">{menuLoading ? <div className="order-list"><div className="empty-state"><strong>Loading…</strong></div></div> : menuError ? <div className="empty-state"><strong>Failed to load</strong><button className="button subtle" onClick={fetchMenu}>Try again</button></div> : <><div className="list-toolbar"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("search")}/></div><button className="button primary" onClick={()=>{setEditingMenu(null);setSelectedCategory(categories[0]?.id||"");setMenuType("non-fasting");setSizes([]);setAddons([]);setImagePreview("");setModal("menu")}}><Plus size={17}/>{t("addItem")}</button></div><div className={`menu-filter segmented three-segments ${menuFilter === "all" ? "segment-first" : menuFilter === "fasting" ? "segment-middle" : "segment-last"}`} role="group" aria-label={t("menuFilter")}><span className="segment-pill" aria-hidden="true"/>{(["all","fasting","non-fasting"] as const).map((filter)=> <button key={filter} type="button" className={menuFilter===filter?"active":""} aria-pressed={menuFilter===filter} onClick={()=>setMenuFilter(filter)}>{menuFilter===filter&&<Check size={12}/ >}{t(filter === "all" ? "all" : filter === "fasting" ? "fasting" : "nonFasting")}</button>)}</div><div className="menu-list">{menu.filter(item=>(lang === "am" && item.nameAm ? item.nameAm : item.nameEn).toLowerCase().includes(search.toLowerCase())&&(menuFilter === "all" || (menuFilter === "fasting" ? item.fasting : !item.fasting))).map(item=>{const cat = categories.find(c=>c.id===item.categoryId); return <div className={`menu-row ${!item.available?"unavailable":""}`} key={item.id}><div className="food-thumb"><FileImage size={18} aria-hidden="true"/></div><div className="menu-info"><strong>{lang === "am" && item.nameAm ? item.nameAm : item.nameEn}</strong><span>{cat ? (lang === "am" && cat.nameAm ? cat.nameAm : cat.nameEn) : item.categoryId} · {money(item.price)}{item.fasting && <em className="fasting-tag">{t("fasting")}</em>}</span>{!item.available && <em>{t("hidden")}</em>}</div><label className="switch-label" aria-label={t("available")}><input type="checkbox" checked={item.available} onChange={async()=>{const next=!item.available;setMenu(prev=>prev.map(i=>i.id===item.id?{...i,available:next}:i));try{await fetch("/api/admin/menu/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...item,available:next})})}catch{setMenu(prev=>prev.map(i=>i.id===item.id?{...i,available:!next}:i))}}}/><span className="switch-track"/></label><button className="button subtle row-edit" aria-label={t("edit")} onClick={()=>{setEditingMenu(item);setSelectedCategory(item.categoryId);setMenuType(item.fasting?"fasting":"non-fasting");setSizes(item.sizes||[]);setAddons(item.addOns||[]);setImagePreview(item.imageUrl||"");setModal("menu")}}>{t("edit")}</button></div>})}</div></>}{toast && <div className="login-notice">{toast}</div>}</section>}
+      {route === "menu" && <section className="route-transition admin-menu-section">{menuLoading ? <div className="order-list"><div className="empty-state"><strong>Loading…</strong></div></div> : menuError ? <div className="empty-state"><strong>Failed to load</strong><button className="button subtle" onClick={fetchMenu}>Try again</button></div> : <>
+        <div className={`menu-section-segmented segmented two-segments ${menuSection === "drink" ? "segment-second" : "segment-first"}`} role="group" aria-label={t("menuFilter")}><span className="segment-pill" aria-hidden="true"/><button type="button" className={menuSection === "food" ? "active" : ""} aria-pressed={menuSection === "food"} onClick={()=>setMenuSection("food")}>{lang==="am"?"ምግብ":"Food"} <span>{menu.filter(i=>i.type==="food").length}</span></button><button type="button" className={menuSection === "drink" ? "active" : ""} aria-pressed={menuSection === "drink"} onClick={()=>setMenuSection("drink")}>{lang==="am"?"መጠጥ":"Drink"} <span>{menu.filter(i=>i.type==="drink").length}</span></button></div>
+        <div className="list-toolbar"><div className="search-field"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("search")}/></div><button className="button primary" onClick={()=>{setEditingMenu(null);const firstCat=categories.find(c=>c.type===menuSection);setSelectedCategory(firstCat?.id||"");setMenuType("non-fasting");setSizes([]);setAddons([]);setImagePreview("");setModal("menu")}}><Plus size={17}/>{t("addItem")}</button></div>
+        <div className={`menu-filter segmented three-segments ${menuFilter === "all" ? "segment-first" : menuFilter === "fasting" ? "segment-middle" : "segment-last"}`} role="group" aria-label={t("menuFilter")}><span className="segment-pill" aria-hidden="true"/>{(["all","fasting","non-fasting"] as const).map((filter)=> <button key={filter} type="button" className={menuFilter===filter?"active":""} aria-pressed={menuFilter===filter} onClick={()=>setMenuFilter(filter)}>{menuFilter===filter&&<Check size={12}/ >}{t(filter === "all" ? "all" : filter === "fasting" ? "fasting" : "nonFasting")}</button>)}</div>
+        <div className="menu-list">{menu.filter(item=>item.type===menuSection&&(lang === "am" && item.nameAm ? item.nameAm : item.nameEn).toLowerCase().includes(search.toLowerCase())&&(menuFilter === "all" || (menuFilter === "fasting" ? item.fasting : !item.fasting))).map(item=>{const cat=categories.find(c=>c.id===item.categoryId);const name=lang==="am"&&item.nameAm?item.nameAm:item.nameEn;const catName=cat?(lang==="am"&&cat.nameAm?cat.nameAm:cat.nameEn):item.categoryId;return <div className={`menu-row ${!item.available?"unavailable sold-out":""}`} key={item.id}>
+          <div className="menu-row-thumb">{item.imageUrl?<img src={item.imageUrl} alt="" loading="lazy"/>:<FileImage size={18} aria-hidden="true"/>}</div>
+          <div className="menu-info"><strong>{name}</strong><span>{catName} · {money(item.price)}{item.fasting&&<em className="fasting-tag">{t("fasting")}</em>}{!item.available&&<em className="sold-out-badge">Sold out</em>}</span></div>
+          <label className="switch-label" aria-label={t("available")}><input type="checkbox" checked={item.available} onChange={()=>toggleAvailable(item)}/><span className="switch-track"/></label>
+          <button className="button subtle row-edit" aria-label={t("edit")} onClick={()=>{setEditingMenu(item);setSelectedCategory(item.categoryId);setMenuType(item.fasting?"fasting":"non-fasting");setSizes(item.sizes||[]);setAddons(item.addOns||[]);setImagePreview(item.imageUrl||"");setModal("menu")}}>{t("edit")}</button>
+        </div>})}</div>
+        </>}{toast && <div className="login-notice">{toast}</div>}</section>}
       {route === "banner" && <BannerPage banners={banners} lang={lang} t={t} setBanners={setBanners} onAdd={()=>{setEditingBanner(null);setModal("banner")}} onEdit={b=>{setEditingBanner(b);setModal("banner")}} onDelete={id=>setDeleteConfirm({kind:"banner",id})}/>}
     </main>
     <nav className="bottom-nav" aria-label={t("adminNavigation")}>{tabs.map(({href,key,icon:Icon})=><Link key={href} href={href} className={route===key?"nav-item active":"nav-item"}><Icon size={19} strokeWidth={route===key?2.2:1.7}/><span>{t(key)}</span></Link>)}</nav>

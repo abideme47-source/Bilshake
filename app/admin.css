@@ -365,3 +365,24 @@ button.payment-tag { cursor: pointer; }
 .type-field legend { margin-bottom: 6px; color: #5e5b55; font-size: 11px; font-weight: 600; line-height: 1.2; }
 .type-field .segmented { max-width: 100%; }
 @media (max-width: 680px) { .menu-form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Admin menu improvements */
+.menu-section-segmented { margin-bottom: 14px; }
+.menu-section-segmented button span { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.06); font-size: 11px; }
+.menu-row-thumb { width: 55px; height: 55px; flex: 0 0 55px; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: #f4eee8; color: #cf8b5d; }
+.menu-row-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.menu-row.sold-out { opacity: .5; }
+.menu-row.sold-out .switch-label { opacity: 1; }
+.sold-out-badge { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #f3d9d2; color: #a2402b; font-size: 9px; font-style: normal; letter-spacing: .5px; text-transform: uppercase; }
+.row-edit { min-height: 44px; }
+.menu-section-segmented button, .menu-filter button, .list-toolbar .button, .row-edit, .switch-label { min-height: 44px; }
+@media (max-width: 680px) {
+  .admin-menu-section .menu-list { display: flex; flex-direction: column; gap: 12px; }
+  .admin-menu-section .menu-row { flex-wrap: wrap; gap: 10px; padding: 12px; border: 1px solid #eeedea; border-radius: 12px; }
+  .admin-menu-section .menu-row-thumb { width: 64px; height: 64px; flex-basis: 64px; }
+  .admin-menu-section .menu-info { flex: 1 1 calc(100% - 90px); }
+  .admin-menu-section .switch-label { order: 3; }
+  .admin-menu-section .row-edit { order: 4; flex: 1 1 100%; }
+  .modal-backdrop { padding: 0; align-items: stretch; }
+  .modal-panel { width: 100%; max-height: 100vh; height: 100%; border-radius: 0; padding: 16px; }
+}
