@@ -1,8 +1,10 @@
 import { MenuPage } from '@/components/menu-page'
-import { getCachedMenu } from '@/lib/menu'
+import { getMenu } from '@/lib/menu'
+
+export const dynamic = 'force-dynamic'
 
 export default async function DrinkMenuPage() {
-  const data = await getCachedMenu()
+  const data = await getMenu()
   return (
     <MenuPage
       type="drink"
