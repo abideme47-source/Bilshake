@@ -8,15 +8,6 @@ export const initialOrders: Order[] = [
   { id: "004", time: "12:25 PM", type: "cafe", items: [{ name: "Veggie Burger", am: "የአትክልት በርገር", qty: 1, price: 460 }, { name: "French Fries", am: "ፈረንሳይ ጥብስ", qty: 1, price: 260 }], total: 720, paid: false, status: "ready" },
 ]
 export type MenuOption = { name: string; price?: number }
-export type MenuItem = { id: number; name: string; am: string; category: string; price: number; type: "fasting" | "non-fasting"; available: boolean; sizes?: MenuOption[]; addons?: MenuOption[] }
-export const initialMenu: MenuItem[] = [
-  { id: 1, name: "Classic Smash Burger", am: "ክላሲክ በርገር", category: "Burgers", price: 650, type: "non-fasting", available: true, sizes: [{ name: "Regular" }, { name: "Double" }], addons: [{ name: "Extra cheese" }, { name: "Avocado" }] },
-  { id: 2, name: "Margherita Pizza", am: "ማርጋሪታ ፒዛ", category: "Pizza", price: 850, type: "non-fasting", available: true, sizes: [{ name: "Small" }, { name: "Medium" }, { name: "Large" }] },
-  { id: 3, name: "Chicken Shawarma", am: "የዶሮ ሻዋርማ", category: "Shawarma", price: 540, type: "non-fasting", available: true },
-  { id: 4, name: "Fresh Mango Juice", am: "ትኩስ የማንጎ ጭማቂ", category: "Juices", price: 260, type: "non-fasting", available: true },
-  { id: 5, name: "Fasting Veggie Wrap", am: "የጾም አትክልት ጥቅል", category: "Fasting", price: 390, type: "fasting", available: false },
-  { id: 6, name: "Classic Cheese Pizza", am: "ክላሲክ አይብ ፒዛ", category: "Pizza", price: 920, type: "non-fasting", available: true },
-]
 export type Banner = { id: number; title: string; am: string; from?: string; until?: string; active: boolean; color: string }
 export const initialBanners: Banner[] = [
   { id: 1, title: "A little joy in every bite", am: "በእያንዳንዱ ንክሻ ደስታ", until: "2026-11-30", active: true, color: "#f5e3d3" },
