@@ -7,7 +7,7 @@ import { LanguageProvider } from '@/lib/language'
 import { RouteHistoryTracker } from '@/components/history-back-link'
 
 export const metadata: Metadata = {
-  title: 'Bilshake | Food & Drinks',
+  title: 'Menu',
   description: 'Fresh juices, burgers, pizza, shawarma, sandwiches and fasting foods at Bilshake.',
   generator: 'v0.app',
   icons: {
