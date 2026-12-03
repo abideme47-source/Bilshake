@@ -6,8 +6,8 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { ArrowLeft, Check, Plus, Phone } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { categories, type MenuType } from '@/data/categories'
-import { menuItems, type MenuItem } from '@/data/menu'
+import { type MenuType } from '@/data/categories'
+import { type MenuItem } from '@/data/menu'
 import { settings } from '@/data/settings'
 import { useCartActions, useCartCount } from '@/lib/cart'
 import { useLanguage } from '@/lib/language'
@@ -114,7 +114,7 @@ function MenuFilters({
   type: MenuType
   filter: FastingFilter
   categoryId: string
-  availableCategories: typeof categories
+  availableCategories: { id: string; nameEn: string; nameAm: string; type: MenuType }[]
   onFilterChange: (value: FastingFilter) => void
   onCategoryChange: (value: string) => void
 }) {
@@ -244,14 +244,14 @@ const ItemCard = memo(function ItemCard({ item }: { item: MenuItem }) {
   )
 })
 
-export function MenuPage({ type, categories: catProp, items: itemsProp }: { type: MenuType; categories?: typeof categories; items?: typeof menuItems }) {
+export function MenuPage({ type, categories: catProp, items: itemsProp }: { type: MenuType; categories: { id: string; nameEn: string; nameAm: string; type: MenuType }[]; items: MenuItem[] }) {
   const { text } = useLanguage()
   const [filter, setFilter] = useState<FastingFilter>('all')
   const [categoryId, setCategoryId] = useState('all')
   const reducedMotion = useReducedMotion()
   const title = type === 'food' ? text('Food') : text('Drink')
-  const allCategories = catProp ?? categories
-  const allItems = itemsProp ?? menuItems
+  const allCategories = catProp
+  const allItems = itemsProp
 
   const filteredByType = useMemo(() => allItems.filter((item) => item.type === type), [type, allItems])
   const dietaryItems = useMemo(() => filteredByType.filter((item) => (

@@ -38,6 +38,8 @@ export const getCachedMenu = unstable_cache(
       available: item.available,
       sizes: sizeMap.get(item.id) ?? [],
       addOns: addOnMap.get(item.id) ?? [],
+      badges: [],
+      sortOrder: Number(item.sortOrder ?? 0),
       suggestedDrinkIds: item.suggestedDrinkIds ?? [],
     }));
 
@@ -52,5 +54,5 @@ export const getCachedMenu = unstable_cache(
     };
   },
   ['menu-data'],
-  { tags: ['menu-data'], revalidate: 3600 }
+  { tags: ['menu-data'], revalidate: 30 }
 );

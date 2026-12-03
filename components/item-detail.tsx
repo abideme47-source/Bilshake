@@ -8,7 +8,6 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { hasPreviousInternalRoute, HistoryBackLink } from '@/components/history-back-link'
 import type { MenuItem, PriceOption } from '@/data/menu'
-import { menuItems, popularDrinks } from '@/data/menu'
 import { useCartActions } from '@/lib/cart'
 import { useLanguage } from '@/lib/language'
 
@@ -24,7 +23,7 @@ function getDrinkPrice(drink: MenuItem) {
   return { size: defaultSize?.label ?? null, price: defaultSize?.price ?? drink.price }
 }
 
-export function ItemDetail({ item }: { item: MenuItem }) {
+export function ItemDetail({ item, allItems }: { item: MenuItem; allItems: MenuItem[] }) {
   const router = useRouter()
   const { text, language } = useLanguage()
   const itemName = language === 'am' && item.nameAm ? item.nameAm : item.nameEn
@@ -43,12 +42,13 @@ export function ItemDetail({ item }: { item: MenuItem }) {
   const unavailableDrinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const unitPrice = (selectedSize?.price ?? item.price) + selectedAddOns.reduce((sum, option) => sum + option.price, 0)
   const total = unitPrice * quantity
+  const popularDrinks = allItems.filter((candidate) => candidate.type === 'drink' && candidate.badges?.includes('Popular'))
   const suggestions = item.suggestedDrinkIds?.length
-    ? item.suggestedDrinkIds.map((id) => menuItems.find((candidate) => candidate.id === id)).filter((drink): drink is MenuItem => Boolean(drink))
+    ? item.suggestedDrinkIds.map((id) => allItems.find((candidate) => candidate.id === id)).filter((drink): drink is MenuItem => Boolean(drink))
     : popularDrinks
   const drinkPreviewItems = suggestions.length
     ? suggestions
-    : menuItems.filter((candidate) => candidate.type === 'drink').slice(0, 3)
+    : allItems.filter((candidate) => candidate.type === 'drink').slice(0, 3)
 
   useEffect(() => () => {
     if (drinkFeedbackRef.current) clearTimeout(drinkFeedbackRef.current)

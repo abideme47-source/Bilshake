@@ -21,6 +21,6 @@ export default async function ItemPage({ params }: ItemPageProps) {
   if (!item) notFound()
 
   return (
-    <ItemDetail item={item} />
+    <ItemDetail item={item} allItems={data.items} />
   )
 }

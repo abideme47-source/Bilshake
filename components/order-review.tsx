@@ -9,9 +9,10 @@ import { useState } from 'react'
 import { useCart, useCartActions } from '@/lib/cart'
 import { useLanguage } from '@/lib/language'
 import { HistoryBackLink } from '@/components/history-back-link'
+import type { MenuItem } from '@/data/menu'
 
 const money = (value: number) => value.toLocaleString('en-US')
-export function OrderReview() {
+export function OrderReview({ allItems }: { allItems: MenuItem[] }) {
   const { items, total, isLoaded } = useCart()
   const { changeQuantity, removeItem, clearCart, flushCart } = useCartActions()
   const { text, language } = useLanguage()
@@ -48,7 +49,7 @@ export function OrderReview() {
     <header className="flow-header"><HistoryBackLink href="/menu/food" className="flow-back" ariaLabel={text('Back to menu')}><ArrowLeft /></HistoryBackLink><h1>{text('Your order')}</h1></header>
     {items.length ? <>
       <div className="review-list"><AnimatePresence initial={false}>{items.map((line) => {
-        const item = menuItems.find((entry) => entry.id === line.id)
+        const item = allItems.find((entry) => entry.id === line.id)
         const itemName = language === 'am' && item?.nameAm ? item.nameAm : item?.nameEn ?? line.id
         return <motion.article key={line.key} className="review-item" layout initial={reduced ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={reduced ? undefined : { opacity: 0, height: 0, marginBottom: 0 }} transition={{ duration: .24 }}>
           <Image src={item?.imageUrl ?? ''} alt="" width={64} height={64} sizes="64px" loading="lazy" />

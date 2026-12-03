@@ -16,9 +16,10 @@ export type MenuItem = {
   fasting: boolean
   sizes?: PriceOption[]
   addOns?: PriceOption[]
-  badges: MenuBadge[]
+  badges?: MenuBadge[]
   available: boolean
   suggestedDrinkIds?: string[]
+  sortOrder?: number
 }
 
 type ItemSeed = {
