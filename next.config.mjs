@@ -1,5 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [{
+      source: '/',
+      has: [{ type: 'host', value: 'bilshake-admin.vercel.app' }],
+      destination: '/admin',
+      permanent: false,
+    }]
+  },
   async headers() {
     return [{
       source: '/:path*',
