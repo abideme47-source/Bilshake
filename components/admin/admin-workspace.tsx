@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react"
 import { createPortal } from "react-dom"
+import { motion } from "framer-motion"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronUp, CirclePlus, Clock3, FileImage, MapPin, Minus, Pencil, Plus, ReceiptText, Search, ShoppingBag, UtensilsCrossed, X } from "lucide-react"
