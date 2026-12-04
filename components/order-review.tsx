@@ -5,7 +5,7 @@ import { ArrowLeft, Minus, Plus, StickyNote, X } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useCart, useCartActions } from '@/lib/cart'
 import { useLanguage } from '@/lib/language'
 import { HistoryBackLink } from '@/components/history-back-link'
@@ -20,31 +20,67 @@ export function OrderReview({ allItems }: { allItems: MenuItem[] }) {
   const reduced = useReducedMotion()
   const [tableNumber, setTableNumber] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [clientOrderId, setClientOrderId] = useState(() => crypto.randomUUID())
+  const clientOrderIdRef = useRef(clientOrderId)
+  useEffect(() => { clientOrderIdRef.current = clientOrderId }, [clientOrderId])
+
   const hasUnavailable = items.some((line) => { const it = allItems.find((e) => e.id === line.id); return it && !it.available })
+
   async function confirm() {
     if (!items.length || submitting || hasUnavailable) return
-    setSubmitting(true)
-    const orderItems = items.map((line) => ({ id: line.id, size: line.size, addOns: line.addOns, note: line.note, quantity: line.quantity }))
-    const res = await fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: orderItems, ...(tableNumber.trim() ? { tableNumber: tableNumber.trim() } : {}) }),
-    })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: 'Failed to place order.' }))
-      setSubmitting(false)
+    if (!navigator.onLine) {
+      setError('You\'re offline. Connect to send your order.')
       return
     }
-    const { trackingToken } = await res.json()
-    if (trackingToken) {
-      const existing = JSON.parse(localStorage.getItem('bilshake-order-tokens') || '[]')
-      if (!existing.includes(trackingToken)) {
-        existing.push(trackingToken)
-        localStorage.setItem('bilshake-order-tokens', JSON.stringify(existing))
+    setSubmitting(true)
+    setError('')
+    const orderItems = items.map((line) => ({ id: line.id, size: line.size, addOns: line.addOns, note: line.note, quantity: line.quantity }))
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 15000)
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: orderItems, clientOrderId: clientOrderIdRef.current, ...(tableNumber.trim() ? { tableNumber: tableNumber.trim() } : {}) }),
+        signal: controller.signal,
+      })
+      clearTimeout(timeoutId)
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Failed to place order.' }))
+        setSubmitting(false)
+        setError('Couldn\'t send your order. Check your connection and try again.')
+        return
       }
+      const { number, trackingToken } = await res.json()
+      if (trackingToken) {
+        const existing = JSON.parse(localStorage.getItem('bilshake-order-tokens') || '[]')
+        if (!existing.includes(trackingToken)) {
+          existing.push(trackingToken)
+          localStorage.setItem('bilshake-order-tokens', JSON.stringify(existing))
+        }
+      }
+      try {
+        const entry = {
+          number,
+          trackingToken,
+          items: orderItems,
+          total,
+          timePlaced: new Date().toISOString(),
+          status: 'pending',
+          lastUpdated: new Date().toISOString(),
+        }
+        const list = JSON.parse(localStorage.getItem('bilshake-orders') || '[]')
+        const next = [entry, ...list].slice(0, 20)
+        localStorage.setItem('bilshake-orders', JSON.stringify(next))
+      } catch {}
+      clearCart()
+      router.replace(`/order/${trackingToken}`)
+    } catch {
+      clearTimeout(timeoutId)
+      setSubmitting(false)
+      setError('Couldn\'t send your order. Check your connection and try again.')
     }
-    clearCart()
-    router.replace(`/order/${trackingToken}`)
   }
   return <main className="flow-shell order-review">
     <header className="flow-header"><HistoryBackLink href="/menu/food" className="flow-back" ariaLabel={text('Back to menu')}><ArrowLeft /></HistoryBackLink><h1>{text('Your order')}</h1></header>
@@ -62,7 +98,11 @@ export function OrderReview({ allItems }: { allItems: MenuItem[] }) {
       })}</AnimatePresence></div>
       <label className="table-field">{text('Table number')}<input value={tableNumber} onChange={(event) => setTableNumber(event.target.value)} placeholder="e.g. 7" inputMode="numeric" /></label>
       <div className="order-total"><span>{text('Total')}</span><strong>{money(total)} {text('Birr')}</strong></div>
-      <div className="flow-bottom"><button className="confirm-order" type="button" onClick={confirm} disabled={submitting || hasUnavailable}>{text('Confirm order')}</button></div>
+      <div className="flow-bottom">
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="confirm-order" type="button" onClick={confirm} disabled={submitting || hasUnavailable}>{text('Confirm order')}</button>
+        {error && <button className="button subtle" type="button" onClick={confirm} disabled={submitting}>{text('Retry') === 'Retry' ? 'Retry' : text('Retry')}</button>}
+      </div>
     </> : isLoaded ? <section className="order-empty"><p>{text('Your order is empty')}</p><div><Link href="/menu/food" onClick={flushCart} prefetch>{text('Food')}</Link><Link href="/menu/drink" onClick={flushCart} prefetch>{text('Drink')}</Link></div></section> : null}
   </main>
 }
