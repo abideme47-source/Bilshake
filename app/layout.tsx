@@ -5,6 +5,7 @@ import './order-flow.css'
 import { CartProvider } from '@/lib/cart'
 import { LanguageProvider } from '@/lib/language'
 import { RouteHistoryTracker } from '@/components/history-back-link'
+import OfflineBanner from '@/components/offline-banner'
 
 export const metadata: Metadata = {
   title: 'Menu',
@@ -30,8 +31,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
-        <RouteHistoryTracker />
+  <body className="antialiased">
+    <OfflineBanner />
+    <RouteHistoryTracker />
         <LanguageProvider><CartProvider>{children}</CartProvider></LanguageProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

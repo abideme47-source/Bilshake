@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
   }
 
-  let body: { items: OrderItemInput[]; tableNumber?: string };
+  let body: { items: OrderItemInput[]; tableNumber?: string; clientOrderId?: string };
   try {
     body = await req.json();
   } catch {
@@ -59,6 +59,7 @@ export async function POST(req: Request) {
   }
 
   const { items, tableNumber } = body;
+  const clientOrderId = body.clientOrderId?.trim() || null;
 
   if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
     return Response.json({ error: 'Order must contain between 1 and 50 items.' }, { status: 400 });
@@ -83,7 +84,19 @@ export async function POST(req: Request) {
     }
   }
 
-  // Fetch menu items from DB (only available ones) to recalculate prices server-side
+  // Idempotency: if this clientOrderId was already processed, return the existing order.
+  if (clientOrderId) {
+    const existing = await sql`
+      SELECT id, daily_number, tracking_token FROM orders WHERE client_order_id = ${clientOrderId}
+    `;
+    if (existing.length > 0) {
+      const row = existing[0];
+      return Response.json({
+        number: Number(row.daily_number),
+        trackingToken: row.tracking_token,
+      });
+    }
+  }
   const itemIds = items.map((i) => i.id);
   const dbItems = await sql`
     SELECT id, name_en AS "nameEn", name_am AS "nameAm", price, image_url AS "imageUrl"
@@ -174,31 +187,43 @@ export async function POST(req: Request) {
   const orderId = randomUUID();
   const trackingToken = randomUUID();
 
-  // One atomic transaction: counter + order + order_items.
-  // If any part fails, everything rolls back and the number is not used.
-  const results = await sql.transaction(tx => [
-    tx`
-      WITH new_counter AS (
-        INSERT INTO daily_order_counters (business_date, counter)
-        VALUES ((now() AT TIME ZONE 'Africa/Addis_Ababa')::date, 1)
-        ON CONFLICT (business_date) DO UPDATE
-          SET counter = daily_order_counters.counter + 1
-        RETURNING counter
-      ),
-      new_order AS (
-        INSERT INTO orders (id, business_date, daily_number, tracking_token, status, total, table_number)
-        SELECT ${orderId}, ${businessDate}, new_counter.counter, ${trackingToken}, 'pending', ${grandTotal}, ${tableNumber ?? null}
-        FROM new_counter
-        RETURNING id, daily_number
+  let dailyNumber: number;
+  try {
+    const results = await sql.transaction(tx => [
+      tx`
+        WITH new_counter AS (
+          INSERT INTO daily_order_counters (business_date, counter)
+          VALUES ((now() AT TIME ZONE 'Africa/Addis_Ababa')::date, 1)
+          ON CONFLICT (business_date) DO UPDATE
+            SET counter = daily_order_counters.counter + 1
+          RETURNING counter
+        ),
+        new_order AS (
+          INSERT INTO orders (id, business_date, daily_number, tracking_token, status, total, table_number, client_order_id)
+          SELECT ${orderId}, ${businessDate}, new_counter.counter, ${trackingToken}, 'pending', ${grandTotal}, ${tableNumber ?? null}, ${clientOrderId}
+          FROM new_counter
+          RETURNING id, daily_number
+        )
+        SELECT daily_number FROM new_order
+      `,
+      ...orderedItems.map(oi =>
+        tx`INSERT INTO order_items (order_id, menu_item_id, name, name_en, name_am, size, add_ons, note, quantity, line_price, image_url, unit_price)
+          VALUES (${orderId}, ${oi.menuItemId}, ${oi.name}, ${oi.nameEn}, ${oi.nameAm}, ${oi.size}, ${oi.addOns}, ${oi.note}, ${oi.quantity}, ${oi.linePrice}, ${oi.imageUrl}, ${oi.unitPrice})`
       )
-      SELECT daily_number FROM new_order
-    `,
-    ...orderedItems.map(oi =>
-      tx`INSERT INTO order_items (order_id, menu_item_id, name, name_en, name_am, size, add_ons, note, quantity, line_price, image_url, unit_price)
-        VALUES (${orderId}, ${oi.menuItemId}, ${oi.name}, ${oi.nameEn}, ${oi.nameAm}, ${oi.size}, ${oi.addOns}, ${oi.note}, ${oi.quantity}, ${oi.linePrice}, ${oi.imageUrl}, ${oi.unitPrice})`
-    )
-  ]);
-  const dailyNumber = Number(results[0][0].daily_number);
+    ]);
+    dailyNumber = Number(results[0][0].daily_number);
+  } catch (e) {
+    if (clientOrderId) {
+      const existing = await sql`SELECT daily_number, tracking_token FROM orders WHERE client_order_id = ${clientOrderId}`;
+      if (existing.length > 0) {
+        return Response.json({
+          number: Number(existing[0].daily_number),
+          trackingToken: existing[0].tracking_token,
+        });
+      }
+    }
+    throw e;
+  }
 
   return Response.json({
     number: dailyNumber,
