@@ -14,9 +14,17 @@ export function OrdersHistory() {
 
   useEffect(() => {
     const refreshOrders = async () => {
-      const tokens = JSON.parse(localStorage.getItem('bilshake-order-tokens') || '[]')
+      let tokens: string[] = []
+      try { tokens = JSON.parse(localStorage.getItem('bilshake-order-tokens') || '[]') } catch { tokens = [] }
+      const savedMap = new Map<string, { status: string; number: number; total: number }>()
+      try {
+        const list = JSON.parse(localStorage.getItem('bilshake-orders') || '[]') as Array<{ trackingToken: string; status: string; number: number; total: number }>
+        for (const o of list) savedMap.set(o.trackingToken, { status: o.status, number: o.number, total: o.total })
+      } catch {}
       const results = []
       for (const token of tokens) {
+        const saved = savedMap.get(token)
+        if (saved) results.push({ number: saved.number, token, status: saved.status, total: saved.total, itemCount: 0, businessDate: '' })
         try {
           const res = await fetch(`/api/orders/${encodeURIComponent(token)}`)
           if (res.ok) {
@@ -24,10 +32,18 @@ export function OrdersHistory() {
             const d = new Date(data.businessDate)
             const day = String(d.getUTCDate()).padStart(2, '0')
             const month = d.toLocaleString('en-US', { month: 'short' })
-            results.push({ number: data.number, token, status: data.status, total: Number(data.total), itemCount: data.items.length, businessDate: `${day} ${month}` })
+            const idx = results.findIndex((r) => r.token === token)
+            const entry = { number: data.number, token, status: data.status, total: Number(data.total), itemCount: data.items.length, businessDate: `${day} ${month}` }
+            if (idx >= 0) results[idx] = entry
+            else results.push(entry)
+            try {
+              const list = JSON.parse(localStorage.getItem('bilshake-orders') || '[]') as Array<{ trackingToken: string; status: string; lastUpdated: string }>
+              const i = list.findIndex((o) => o.trackingToken === token)
+              if (i >= 0) { list[i].status = data.status; list[i].lastUpdated = new Date().toISOString(); localStorage.setItem('bilshake-orders', JSON.stringify(list)) }
+            } catch {}
           }
         } catch {
-          // skip failed fetches
+          // keep saved
         }
       }
       results.sort((a, b) => b.number - a.number)
